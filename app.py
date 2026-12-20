@@ -763,8 +763,11 @@ st.markdown(
             Plant Disease Detection
         </h2>
         <p style="color:#477A45; font-size:17px; font-style:italic;
-                  margin-top:0;">
+                  margin-top:0; margin-bottom:5px;">
             🌱 Smart Plant Analysis & Leaf Disease Detection 🌱
+        </p>
+        <p style="font-size:23px; margin-top:0; letter-spacing:8px;">
+            🌿 🌸 🌼 🌷 🍀 🌻
         </p>
     </div>
     """,
