@@ -49,6 +49,51 @@ div[data-testid="stFileUploader"] {
     border-radius: 12px;
     padding: 12px;
 }
+.about-box {
+    background-color: #F8FCF6;
+    padding: 22px;
+    border-radius: 14px;
+    border-left: 5px solid #245C35;
+    margin-top: 12px;
+    margin-bottom: 20px;
+}
+.disclaimer-box {
+    background-color: #FFF5D9;
+    padding: 22px;
+    border-radius: 14px;
+    border: 1px solid #E6CD83;
+    border-left: 6px solid #B58A27;
+    margin-top: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 10px rgba(72, 85, 40, 0.08);
+}
+.disclaimer-box h3 {
+    color: #72551A !important;
+}
+.disclaimer-box p {
+    color: #66521F !important;
+    line-height: 1.7;
+}
+.sidebar-info {
+    background-color: #174B2B;
+    color: #FFFFFF;
+    padding: 16px;
+    border-radius: 12px;
+    border-left: 5px solid #9ACB83;
+    margin-top: 12px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+.sidebar-info strong {
+    color: #D8F0C9;
+}
+.footer-text {
+    color: #365B3C;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -212,8 +257,16 @@ st.sidebar.write("🫑 Pepper")
 st.sidebar.write("🥔 Potato")
 st.sidebar.write("🍓 Strawberry")
 st.sidebar.write("🍅 Tomato")
+
 st.sidebar.divider()
-st.sidebar.info("This CNN model predicts 19 disease and healthy classes.")
+
+st.sidebar.markdown("""
+<div class="sidebar-info">
+<strong>🌱 CNN Model Information</strong><br><br>
+This application can identify <strong>19 classes</strong> of healthy and diseased leaves across five selected plants.<br><br>
+🍃 Upload a clear leaf image to get started!
+</div>
+""", unsafe_allow_html=True)
 
 # MAIN HEADING
 st.markdown("""
@@ -231,180 +284,169 @@ with the power of Deep Learning. 🌱
 
 st.divider()
 
-# TABS
-tab1, tab2, tab3 = st.tabs([
-    "🌱 Disease Detection",
-    "📖 About Project",
-    "⚠️ Disclaimer"
-])
+# DISEASE DETECTION
+st.subheader("🍃 Upload a Leaf Image")
 
-# DISEASE DETECTION TAB
-with tab1:
-    st.subheader("🍃 Upload a Leaf Image")
+uploaded_file = st.file_uploader(
+    "Choose a plant leaf image",
+    type=["jpg", "jpeg", "png"]
+)
 
-    uploaded_file = st.file_uploader(
-        "Choose a plant leaf image",
-        type=["jpg", "jpeg", "png"]
-    )
+if uploaded_file is not None:
+    image = Image.open(uploaded_file)
 
-    if uploaded_file is not None:
-        image = Image.open(uploaded_file)
+    col1, col2 = st.columns(2)
 
-        col1, col2 = st.columns(2)
+    with col1:
+        st.image(
+            image,
+            caption="Uploaded Leaf Image",
+            use_container_width=True
+        )
 
-        with col1:
-            st.image(
-                image,
-                caption="Uploaded Leaf Image",
-                use_container_width=True
+    with col2:
+        st.markdown("### 🌿 Ready for Analysis")
+        st.write("Your image has been uploaded successfully.")
+        st.write("Click below to predict the plant disease.")
+
+    if st.button("🌱 Detect Plant Disease", use_container_width=True):
+        try:
+            with st.spinner("Analysing your leaf image..."):
+                model = load_model()
+                input_image = preprocess_image(image)
+                predictions = model.predict(input_image, verbose=0)[0]
+
+                predicted_index = int(np.argmax(predictions))
+                confidence = float(predictions[predicted_index])
+                predicted_class = CLASS_NAMES[predicted_index]
+
+                plant, disease = get_display_name(predicted_class)
+                title, description, advice = get_disease_advice(predicted_class)
+
+            st.divider()
+            st.markdown(
+                "<h2 style='color:#174B2B;'>🌿 Prediction Results 🍃</h2>",
+                unsafe_allow_html=True
             )
 
-        with col2:
-            st.markdown("### 🌿 Ready for Analysis")
-            st.write("Your image has been uploaded successfully.")
-            st.write("Click below to predict the plant disease.")
-
-        if st.button("🌱 Detect Plant Disease", use_container_width=True):
-            try:
-                with st.spinner("Analysing your leaf image..."):
-                    model = load_model()
-                    input_image = preprocess_image(image)
-                    predictions = model.predict(input_image, verbose=0)[0]
-
-                    predicted_index = int(np.argmax(predictions))
-                    confidence = float(predictions[predicted_index])
-                    predicted_class = CLASS_NAMES[predicted_index]
-
-                    plant, disease = get_display_name(predicted_class)
-                    title, description, advice = get_disease_advice(predicted_class)
-
-                st.divider()
-                st.markdown(
-                    "<h2 style='color:#174B2B;'>🌿 Prediction Results 🍃</h2>",
-                    unsafe_allow_html=True
+            if confidence < CONFIDENCE_THRESHOLD:
+                st.warning(
+                    "The prediction has low confidence. Please upload a clear image "
+                    "of a supported plant leaf for another prediction."
                 )
 
-                if confidence < CONFIDENCE_THRESHOLD:
-                    st.warning(
-                        "The prediction has low confidence. Please upload a clear image "
-                        "of a supported plant leaf for another prediction."
-                    )
+            st.markdown(
+                f"<h3 style='color:#174B2B;'>🌱 {plant} — {disease} 🍀</h3>",
+                unsafe_allow_html=True
+            )
 
-                st.markdown(
-                    f"<h3 style='color:#174B2B;'>🌱 {plant} — {disease} 🍀</h3>",
-                    unsafe_allow_html=True
+            metric1, metric2 = st.columns(2)
+
+            with metric1:
+                st.metric("Prediction Confidence", f"{confidence * 100:.2f}%")
+
+            with metric2:
+                st.metric(
+                    "Plant Health",
+                    "Healthy" if "healthy" in predicted_class else "Disease Detected"
                 )
 
-                metric1, metric2 = st.columns(2)
+            st.markdown("### 🔍 About the Prediction")
+            st.write(description)
 
-                with metric1:
-                    st.metric("Prediction Confidence", f"{confidence * 100:.2f}%")
+            st.markdown("### 🌼 Suggested Care Measures")
+            st.success(advice)
 
-                with metric2:
-                    st.metric(
-                        "Plant Health",
-                        "Healthy" if "healthy" in predicted_class else "Disease Detected"
-                    )
+            # TOP 5 PREDICTIONS - GREEN GRAPH
+            st.markdown("### 📊 Top 5 Predictions")
 
-                st.markdown("### 🔍 About the Prediction")
-                st.write(description)
+            top_indices = np.argsort(predictions)[-5:][::-1]
+            top_names = [
+                get_display_name(CLASS_NAMES[i])[1]
+                for i in top_indices
+            ]
+            top_values = [
+                float(predictions[i] * 100)
+                for i in top_indices
+            ]
 
-                st.markdown("### 🌼 Suggested Care Measures")
-                st.success(advice)
+            fig, ax = plt.subplots(figsize=(9, 4))
+            ax.barh(
+                top_names[::-1],
+                top_values[::-1],
+                color="#228B22"
+            )
+            ax.set_xlabel("Confidence (%)")
+            ax.set_xlim(0, 100)
+            ax.set_title("Top 5 Model Predictions", color="#174B2B")
+            ax.set_facecolor("#F8FCF6")
+            fig.patch.set_facecolor("#EAF3E7")
+            ax.tick_params(axis="x", colors="#365B3C")
+            ax.tick_params(axis="y", colors="#365B3C")
+            ax.xaxis.label.set_color("#365B3C")
+            plt.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
 
-                # TOP 5 PREDICTIONS
-                st.markdown("### 📊 Top 5 Predictions")
+        except Exception as error:
+            st.error(f"Something went wrong: {error}")
 
-                top_indices = np.argsort(predictions)[-5:][::-1]
-                top_names = [
-                    get_display_name(CLASS_NAMES[i])[1]
-                    for i in top_indices
-                ]
-                top_values = [
-                    float(predictions[i] * 100)
-                    for i in top_indices
-                ]
+else:
+    st.info("🌱 Please upload a leaf image to begin disease detection.")
 
-                fig, ax = plt.subplots(figsize=(9, 4))
-                ax.barh(top_names[::-1], top_values[::-1])
-                ax.set_xlabel("Confidence (%)")
-                ax.set_xlim(0, 100)
-                ax.set_title("Top 5 Model Predictions")
-                plt.tight_layout()
-                st.pyplot(fig)
-                plt.close(fig)
+# ABOUT PROJECT
+st.divider()
 
-            except Exception as error:
-                st.error(f"Something went wrong: {error}")
+st.markdown("""
+<h2 style='color:#174B2B;'>🌿 🍃 About the Project 🌱</h2>
+<div class='about-box'>
+<h3>🎯 Project Objective</h3>
+<p>
+To develop a Deep Learning-based image classification system that
+identifies healthy and diseased leaves of five selected plants.
+</p>
 
-    else:
-        st.info("🌱 Please upload a leaf image to begin disease detection.")
+<h3>🌱 Supported Plants</h3>
+<p>🍒 Cherry &nbsp; 🫑 Pepper &nbsp; 🥔 Potato &nbsp; 🍓 Strawberry &nbsp; 🍅 Tomato</p>
 
-# ABOUT PROJECT TAB
-with tab2:
-    st.markdown("## 🌿 About the Project")
+<h3>💻 Technologies Used</h3>
+<p>
+Python • TensorFlow • Keras • Convolutional Neural Network (CNN)
+• NumPy • Matplotlib • Streamlit
+</p>
 
-    st.write(
-        "Plant Disease Detection using CNN is a Deep Learning project "
-        "designed to identify plant leaf diseases from uploaded images."
-    )
+<h3>⚙️ Project Workflow</h3>
+<p>
+Dataset Collection → Image Preprocessing → CNN Model Training
+→ Model Evaluation → Disease Prediction
+</p>
 
-    st.markdown("### 🎯 Project Objective")
-    st.write(
-        "To develop an image classification system that can recognise "
-        "healthy and diseased leaves of five selected plants."
-    )
+<h3>🚀 Future Scope</h3>
+<p>
+The project can be extended to support more plant species,
+additional diseases and mobile-based plant disease detection.
+</p>
+</div>
+""", unsafe_allow_html=True)
 
-    st.markdown("### 🌱 Supported Plants")
-    st.write("Cherry, Pepper, Potato, Strawberry and Tomato.")
-
-    st.markdown("### 💻 Technologies Used")
-    st.write(
-        "- Python\n"
-        "- TensorFlow and Keras\n"
-        "- Convolutional Neural Network (CNN)\n"
-        "- NumPy and Matplotlib\n"
-        "- Streamlit"
-    )
-
-    st.markdown("### ⚙️ Project Workflow")
-    st.write(
-        "Dataset Collection → Image Preprocessing → CNN Model Training "
-        "→ Model Evaluation → Disease Prediction"
-    )
-
-    st.markdown("### 🚀 Future Scope")
-    st.write(
-        "The project can be extended to support more plant species, "
-        "additional diseases and mobile-based plant disease detection."
-    )
-
-# DISCLAIMER TAB
-with tab3:
-    st.header("⚠️ Disclaimer")
-
-    st.info(
-        "🌱 This application is developed for academic and educational purposes."
-    )
-
-    st.write(
-        "🍃 Predictions use a CNN model trained on 19 classes from five selected plants "
-        "and may not always be accurate."
-    )
-
-    st.write(
-        "🌿 Care suggestions are general guidance, not professional agricultural advice."
-    )
-
-    st.write(
-        "🌻 Consult an agricultural expert before applying treatments or pesticides."
-    )
+# DISCLAIMER
+st.markdown("""
+<h2 style='color:#174B2B;'>⚠️ Important Disclaimer 🌿</h2>
+<div class='disclaimer-box'>
+<h3>🌻 A Note for Users</h3>
+<p>🌱 This application is developed for academic and educational purposes.</p>
+<p>🍃 Predictions use a CNN model trained on 19 classes from five selected plants and may not always be accurate.</p>
+<p>🌿 Care suggestions are general guidance, not professional agricultural advice.</p>
+<p>🌻 Consult an agricultural expert before applying treatments or pesticides.</p>
+</div>
+""", unsafe_allow_html=True)
 
 # FOOTER
 st.divider()
+
 st.markdown(
-    "<p style='text-align:center; color:#365B3C;'>"
-    "🌿 Plant Disease Detection | CNN Deep Learning Project 🌱"
+    "<p class='footer-text'>"
+    "🌿 BCA AI & DS | Deep Learning & CNN Project 🌱"
     "</p>",
     unsafe_allow_html=True
 )
