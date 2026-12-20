@@ -747,42 +747,32 @@ st.sidebar.caption(
 )
 
 # --------------------------------------------------
-# MAIN HEADING
+# MAIN HEADING - GREENGUARD
 # --------------------------------------------------
 
-st.markdown("""
-<div style="text-align:center; padding:10px 0 5px 0;">
+st.markdown(
+    """
+    <div style="text-align:center; padding:10px 0 5px 0;">
 
-    <h1 style="
-        color:#174B2B;
-        font-size:48px;
-        font-weight:800;
-        letter-spacing:2px;
-        margin-bottom:5px;
-    ">
-        🌿 Green<span style="color:#78A95B;">Guard</span> 🍃
-    </h1>
+        <h1 style="color:#174B2B; font-size:48px; font-weight:800;
+                   letter-spacing:2px; margin-bottom:5px;">
+            🌿 Green<span style="color:#78A95B;">Guard</span> 🍃
+        </h1>
 
-    <h2 style="
-        color:#174B2B;
-        font-size:30px;
-        margin-top:0;
-        margin-bottom:8px;
-    ">
-        Plant Disease Detection
-    </h2>
+        <h2 style="color:#174B2B; font-size:30px;
+                   margin-top:0; margin-bottom:8px;">
+            Plant Disease Detection
+        </h2>
 
-    <p style="
-        color:#477A45;
-        font-size:17px;
-        font-style:italic;
-        margin-top:0;
-    ">
-        🌱 Smart Plant Analysis & Leaf Disease Detection 🌱
-    </p>
+        <p style="color:#477A45; font-size:17px; font-style:italic;
+                  margin-top:0;">
+            🌱 Smart Plant Analysis & Leaf Disease Detection 🌱
+        </p>
 
-</div>
-""", unsafe_allow_html=True)
+    </div>
+    """,
+    unsafe_allow_html=True
+)
 
 st.markdown("---")
 
