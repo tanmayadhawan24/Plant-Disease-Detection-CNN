@@ -1,79 +1,54 @@
 
+import os
 import streamlit as st
 import numpy as np
 import matplotlib.pyplot as plt
-import tensorflow as tf
 from PIL import Image
-from pathlib import Path
+import tensorflow as tf
 
-# PAGE SETTINGS
+# --------------------------------------------------
+# PAGE CONFIGURATION
+# --------------------------------------------------
 st.set_page_config(
     page_title="Plant Disease Detection",
     page_icon="🌿",
     layout="wide"
 )
 
-# DESIGN AND COLOURS
+# --------------------------------------------------
+# CUSTOM CSS
+# --------------------------------------------------
 st.markdown("""
 <style>
 .stApp {
-    background-color: #EAF3E7;
+    background-color: #F1F8E9;
 }
+
 h1, h2, h3 {
     color: #174B2B !important;
 }
+
 p, label {
-    color: #365B3C;
+    color: #294B32;
 }
+
 [data-testid="stSidebar"] {
-    background-color: #D6E8D2;
+    background-color: #E0EED8;
 }
-div[data-testid="stMetric"] {
-    background-color: #F8FCF6;
-    padding: 15px;
-    border-radius: 12px;
-    border-left: 4px solid #245C35;
-}
+
 .stButton > button {
     background-color: #174B2B;
     color: white;
     border-radius: 10px;
     border: none;
+    padding: 10px 20px;
 }
+
 .stButton > button:hover {
-    background-color: #28643A;
+    background-color: #2E7D32;
     color: white;
 }
-div[data-testid="stFileUploader"] {
-    background-color: #F8FCF6;
-    border-radius: 12px;
-    padding: 12px;
-}
-.about-box {
-    background-color: #F8FCF6;
-    padding: 22px;
-    border-radius: 14px;
-    border-left: 5px solid #245C35;
-    margin-top: 12px;
-    margin-bottom: 20px;
-}
-.disclaimer-box {
-    background-color: #FFF5D9;
-    padding: 22px;
-    border-radius: 14px;
-    border: 1px solid #E6CD83;
-    border-left: 6px solid #B58A27;
-    margin-top: 12px;
-    margin-bottom: 20px;
-    box-shadow: 0 3px 10px rgba(72, 85, 40, 0.08);
-}
-.disclaimer-box h3 {
-    color: #72551A !important;
-}
-.disclaimer-box p {
-    color: #66521F !important;
-    line-height: 1.7;
-}
+
 .sidebar-info {
     background-color: #174B2B;
     color: #FFFFFF;
@@ -85,52 +60,59 @@ div[data-testid="stFileUploader"] {
     font-size: 14px;
     line-height: 1.6;
 }
+
 .sidebar-info strong {
     color: #D8F0C9;
 }
+
+.about-box {
+    background-color: #E2F0D9;
+    padding: 20px;
+    border-radius: 12px;
+    border-left: 5px solid #2E7D32;
+    line-height: 1.7;
+}
+
+.about-box h3 {
+    color: #174B2B !important;
+}
+
+.disclaimer-box {
+    background-color: #FFF5D9;
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid #E6CD83;
+    border-left: 5px solid #B58A27;
+    margin-top: 8px;
+    margin-bottom: 12px;
+}
+
+.disclaimer-box h3 {
+    color: #72551A !important;
+    margin-top: 3px;
+    margin-bottom: 5px;
+}
+
+.disclaimer-box p {
+    color: #66521F !important;
+    line-height: 1.4;
+    margin: 4px 0;
+}
+
 .footer-text {
-    color: #365B3C;
     text-align: center;
-    font-size: 15px;
-    font-weight: 600;
+    color: #174B2B;
+    font-weight: bold;
+    padding: 12px;
 }
 </style>
 """, unsafe_allow_html=True)
 
-# MODEL SETTINGS
-BASE_DIR = Path(__file__).resolve().parent
-EXPECTED_MODEL_PATH = BASE_DIR / "Model" / "Plant_Disease_CNN_Best.keras"
+# --------------------------------------------------
+# MODEL CONFIGURATION
+# --------------------------------------------------
 IMAGE_SIZE = 128
 CONFIDENCE_THRESHOLD = 0.60
-
-# FIND MODEL FILE AUTOMATICALLY
-def find_model_path():
-    if EXPECTED_MODEL_PATH.is_file():
-        return EXPECTED_MODEL_PATH
-
-    for file_path in BASE_DIR.rglob("*"):
-        if (
-            file_path.is_file()
-            and file_path.name.lower() == "plant_disease_cnn_best.keras"
-        ):
-            return file_path
-
-    return None
-
-# LOAD TRAINED MODEL
-@st.cache_resource
-def load_model():
-    model_path = find_model_path()
-
-    if model_path is None:
-        st.error(
-            "Trained model file not found. Please check that "
-            "Plant_Disease_CNN_Best.keras is uploaded to GitHub."
-        )
-        st.write("Expected location:", str(EXPECTED_MODEL_PATH))
-        st.stop()
-
-    return tf.keras.models.load_model(model_path)
 
 CLASS_NAMES = [
     "Cherry_(including_sour)___Powdery_mildew",
@@ -154,94 +136,159 @@ CLASS_NAMES = [
     "Tomato___healthy"
 ]
 
+# --------------------------------------------------
 # DISEASE INFORMATION
+# --------------------------------------------------
 DISEASE_INFO = {
-    "Powdery_mildew": (
+    "Cherry_(including_sour)___Powdery_mildew": (
         "Powdery Mildew",
-        "A fungal disease that creates white powder-like patches on leaves.",
-        "Remove affected leaves, improve air circulation and avoid overhead watering."
+        "A fungal disease that creates a white powder-like coating on leaves.",
+        "Remove affected leaves, improve air circulation and avoid excessive moisture."
     ),
-    "Bacterial_spot": (
+    "Cherry_(including_sour)___healthy": (
+        "Healthy",
+        "The leaf appears healthy with no detected disease symptoms.",
+        "Continue regular watering, proper sunlight and routine plant care."
+    ),
+    "Pepper,_bell___Bacterial_spot": (
         "Bacterial Spot",
         "A bacterial disease that causes dark spots on leaves.",
-        "Remove infected leaves, avoid wetting foliage and use clean gardening tools."
+        "Remove affected leaves, avoid overhead watering and maintain garden hygiene."
     ),
-    "Early_blight": (
+    "Pepper,_bell___healthy": (
+        "Healthy",
+        "The leaf appears healthy with no detected disease symptoms.",
+        "Continue regular watering and provide sufficient sunlight."
+    ),
+    "Potato___Early_blight": (
         "Early Blight",
-        "A fungal disease that causes brown spots and yellowing on leaves.",
-        "Remove affected leaves, maintain plant spacing and avoid overhead watering."
+        "A fungal disease that causes brown spots, often with circular rings.",
+        "Remove infected leaves, avoid wetting foliage and maintain proper spacing."
     ),
-    "Late_blight": (
+    "Potato___Late_blight": (
         "Late Blight",
-        "A serious disease that causes dark patches on leaves.",
-        "Remove infected plant material and seek appropriate agricultural guidance."
+        "A serious disease that causes dark, water-soaked patches on leaves.",
+        "Remove infected plant material and seek expert advice for suitable treatment."
     ),
-    "Leaf_scorch": (
+    "Potato___healthy": (
+        "Healthy",
+        "The leaf appears healthy with no detected disease symptoms.",
+        "Maintain proper watering, sunlight and regular monitoring."
+    ),
+    "Strawberry___Leaf_scorch": (
         "Leaf Scorch",
-        "A condition that causes brown, dry or scorched areas on leaves.",
-        "Maintain suitable watering and remove severely affected leaves."
+        "A disease that produces reddish-purple spots and dried leaf areas.",
+        "Remove affected leaves and maintain balanced watering and plant spacing."
     ),
-    "Leaf_Mold": (
+    "Strawberry___healthy": (
+        "Healthy",
+        "The leaf appears healthy with no detected disease symptoms.",
+        "Continue regular care and monitor the plant for changes."
+    ),
+    "Tomato___Bacterial_spot": (
+        "Bacterial Spot",
+        "A bacterial disease that causes small dark spots on leaves.",
+        "Remove affected leaves and avoid overhead watering."
+    ),
+    "Tomato___Early_blight": (
+        "Early Blight",
+        "A fungal disease that produces brown spots with concentric rings.",
+        "Remove infected leaves and improve air circulation around the plant."
+    ),
+    "Tomato___Late_blight": (
+        "Late Blight",
+        "A disease that causes dark, water-soaked lesions on leaves.",
+        "Remove infected plant material and consult an agricultural expert."
+    ),
+    "Tomato___Leaf_Mold": (
         "Leaf Mold",
-        "A fungal disease that commonly affects tomato leaves.",
-        "Improve ventilation, avoid excess moisture and remove infected leaves."
+        "A fungal disease that may cause yellow patches and mold underneath leaves.",
+        "Improve ventilation and avoid excessive humidity around plants."
     ),
-    "Septoria_leaf_spot": (
+    "Tomato___Septoria_leaf_spot": (
         "Septoria Leaf Spot",
         "A fungal disease that produces small circular spots on leaves.",
-        "Remove infected leaves, keep foliage dry and maintain good spacing."
+        "Remove infected leaves and avoid splashing water onto foliage."
     ),
-    "Spider_mites": (
+    "Tomato___Spider_mites Two-spotted_spider_mite": (
         "Spider Mites",
-        "Tiny pests that damage leaves and may cause yellow or spotted areas.",
-        "Inspect leaf undersides and seek suitable pest-control guidance."
+        "Tiny pests that cause yellow speckling and damage to leaves.",
+        "Inspect leaf undersides and seek expert advice about suitable pest control."
     ),
-    "Target_Spot": (
+    "Tomato___Target_Spot": (
         "Target Spot",
-        "A fungal disease that creates circular spots on leaves.",
-        "Remove affected leaves and improve air circulation around the plant."
+        "A fungal disease that causes circular brown spots on leaves.",
+        "Remove infected leaves and maintain good air circulation."
     ),
-    "Tomato_Yellow_Leaf_Curl_Virus": (
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": (
         "Tomato Yellow Leaf Curl Virus",
-        "A viral disease that causes yellowing, curling and stunted growth.",
-        "Remove infected plants when advised and manage whitefly populations."
+        "A viral disease that causes yellowing, curling and stunted leaf growth.",
+        "Remove affected plants where appropriate and manage whitefly populations."
     ),
-    "Tomato_mosaic_virus": (
+    "Tomato___Tomato_mosaic_virus": (
         "Tomato Mosaic Virus",
-        "A viral disease that can cause mottled and distorted leaves.",
-        "Remove infected plant material and disinfect gardening tools."
+        "A viral disease that may cause mottled leaves and uneven leaf coloring.",
+        "Remove infected plants and clean gardening tools before reuse."
+    ),
+    "Tomato___healthy": (
+        "Healthy",
+        "The leaf appears healthy with no detected disease symptoms.",
+        "Continue regular watering, sunlight and routine plant care."
     )
 }
 
-# DISPLAY NAME
-def get_display_name(class_name):
-    plant, disease = class_name.split("___")
-    plant = plant.replace("_", " ").replace(",", "")
-    if disease == "healthy":
-        return plant, "Healthy"
-    disease_name = disease.replace("_", " ").replace(" Two spotted", "")
-    return plant, disease_name
+# --------------------------------------------------
+# LOAD TRAINED MODEL
+# --------------------------------------------------
+@st.cache_resource
+def load_model():
+    possible_paths = [
+        "Model/Plant_Disease_CNN_Best.keras",
+        "model/Plant_Disease_CNN_Best.keras",
+        "Plant_Disease_CNN_Best.keras"
+    ]
 
-# DISEASE ADVICE
-def get_disease_advice(class_name):
-    if "healthy" in class_name:
-        return (
-            "Healthy",
-            "The leaf appears healthy according to the model.",
-            "Continue proper watering, sunlight and regular plant care."
-        )
+    for path in possible_paths:
+        if os.path.exists(path):
+            return tf.keras.models.load_model(path)
 
-    for key, info in DISEASE_INFO.items():
-        if key in class_name:
-            return info
+    for root, dirs, files in os.walk("."):
+        if "Plant_Disease_CNN_Best.keras" in files:
+            return tf.keras.models.load_model(
+                os.path.join(root, "Plant_Disease_CNN_Best.keras")
+            )
 
-    return (
-        "Disease Detected",
-        "The model has identified a possible plant disease.",
-        "Inspect the plant carefully and consult an agricultural expert."
+    raise FileNotFoundError(
+        "Plant_Disease_CNN_Best.keras was not found. "
+        "Please check the Model folder."
     )
 
-# IMAGE PREPROCESSING
+try:
+    model = load_model()
+except Exception as e:
+    st.error(f"Model loading error: {e}")
+    st.stop()
+
+# --------------------------------------------------
+# HELPER FUNCTIONS
+# --------------------------------------------------
+def get_display_name(class_name):
+    if class_name not in DISEASE_INFO:
+        return class_name.replace("_", " ")
+
+    return DISEASE_INFO[class_name][0]
+
+
+def get_disease_advice(class_name):
+    if class_name in DISEASE_INFO:
+        return DISEASE_INFO[class_name][1], DISEASE_INFO[class_name][2]
+
+    return (
+        "Information is not available.",
+        "Please consult an agricultural expert."
+    )
+
+
 def preprocess_image(image):
     image = image.convert("RGB")
     image = image.resize((IMAGE_SIZE, IMAGE_SIZE))
@@ -249,16 +296,24 @@ def preprocess_image(image):
     image_array = np.expand_dims(image_array, axis=0)
     return image_array
 
-# SIDEBAR
-st.sidebar.title("🌿 Plant Disease Detection")
-st.sidebar.markdown("### Supported Plants")
-st.sidebar.write("🍒 Cherry")
-st.sidebar.write("🫑 Pepper")
-st.sidebar.write("🥔 Potato")
-st.sidebar.write("🍓 Strawberry")
-st.sidebar.write("🍅 Tomato")
 
-st.sidebar.divider()
+# --------------------------------------------------
+# SIDEBAR
+# --------------------------------------------------
+st.sidebar.markdown(
+    "<h2>🌿 Plant Detection</h2>",
+    unsafe_allow_html=True
+)
+
+st.sidebar.markdown("### 🍃 Supported Plants")
+
+st.sidebar.markdown("""
+- 🍒 Cherry
+- 🫑 Pepper
+- 🥔 Potato
+- 🍓 Strawberry
+- 🍅 Tomato
+""")
 
 st.sidebar.markdown("""
 <div class="sidebar-info">
@@ -268,182 +323,193 @@ This application can identify <strong>19 classes</strong> of healthy and disease
 </div>
 """, unsafe_allow_html=True)
 
+st.sidebar.markdown("---")
+st.sidebar.caption("🌻 Deep Learning Based Plant Classification")
+
+# --------------------------------------------------
 # MAIN HEADING
-st.markdown("""
-<h1 style='text-align:center; color:#174B2B; font-size:42px;'>
-🌿 🍃 Plant Disease Detection 🍀 🌱
-</h1>
-<h4 style='text-align:center; color:#28643A;'>
-🌻 Smart Leaf Analysis & Disease Prediction 🌷
-</h4>
-<p style='text-align:center; font-size:17px;'>
-Upload a plant leaf image and discover its health status
-with the power of Deep Learning. 🌱
-</p>
-""", unsafe_allow_html=True)
+# --------------------------------------------------
+st.markdown(
+    "<h1 style='text-align:center;'>🌿 🍃 Plant Disease Detection 🍀 🌱</h1>",
+    unsafe_allow_html=True
+)
 
-st.divider()
+st.markdown(
+    "<h4 style='text-align:center;color:#477A45;'>"
+    "🌻 Smart Leaf Analysis & Disease Prediction 🌷"
+    "</h4>",
+    unsafe_allow_html=True
+)
 
-# DISEASE DETECTION
-st.subheader("🍃 Upload a Leaf Image")
+st.markdown("---")
+
+# --------------------------------------------------
+# IMAGE UPLOAD
+# --------------------------------------------------
+st.markdown("### 🍃 Upload Your Plant Leaf Image")
 
 uploaded_file = st.file_uploader(
-    "Choose a plant leaf image",
+    "Choose a leaf image",
     type=["jpg", "jpeg", "png"]
 )
 
 if uploaded_file is not None:
-    image = Image.open(uploaded_file)
+
+    image = Image.open(uploaded_file).convert("RGB")
 
     col1, col2 = st.columns(2)
 
     with col1:
         st.image(
             image,
-            caption="Uploaded Leaf Image",
+            caption="🌱 Uploaded Leaf Image",
             use_container_width=True
         )
 
     with col2:
-        st.markdown("### 🌿 Ready for Analysis")
-        st.write("Your image has been uploaded successfully.")
-        st.write("Click below to predict the plant disease.")
+        st.markdown("### 🌿 Image Details")
+        st.write(f"**Image Format:** {image.format or 'Image'}")
+        st.write(f"**Image Size:** {image.size[0]} × {image.size[1]} pixels")
+        st.write("**Model:** Convolutional Neural Network (CNN)")
+        st.write("**Supported Classes:** 19")
 
-    if st.button("🌱 Detect Plant Disease", use_container_width=True):
-        try:
-            with st.spinner("Analysing your leaf image..."):
-                model = load_model()
-                input_image = preprocess_image(image)
-                predictions = model.predict(input_image, verbose=0)[0]
+    if st.button("🌿 Analyse Leaf Image", use_container_width=True):
 
-                predicted_index = int(np.argmax(predictions))
-                confidence = float(predictions[predicted_index])
-                predicted_class = CLASS_NAMES[predicted_index]
+        with st.spinner("🍃 Analysing your leaf image..."):
 
-                plant, disease = get_display_name(predicted_class)
-                title, description, advice = get_disease_advice(predicted_class)
+            processed_image = preprocess_image(image)
+            predictions = model.predict(processed_image, verbose=0)[0]
 
-            st.divider()
-            st.markdown(
-                "<h2 style='color:#174B2B;'>🌿 Prediction Results 🍃</h2>",
-                unsafe_allow_html=True
+            predicted_index = int(np.argmax(predictions))
+            confidence = float(predictions[predicted_index])
+
+            predicted_class = CLASS_NAMES[predicted_index]
+            display_name = get_display_name(predicted_class)
+
+            disease_description, care_advice = get_disease_advice(
+                predicted_class
             )
 
-            if confidence < CONFIDENCE_THRESHOLD:
-                st.warning(
-                    "The prediction has low confidence. Please upload a clear image "
-                    "of a supported plant leaf for another prediction."
-                )
+        st.markdown("---")
+        st.markdown("## 🌱 Prediction Results")
 
-            st.markdown(
-                f"<h3 style='color:#174B2B;'>🌱 {plant} — {disease} 🍀</h3>",
-                unsafe_allow_html=True
+        if confidence < CONFIDENCE_THRESHOLD:
+            st.warning(
+                "⚠️ The model is not sufficiently confident about this "
+                "prediction. Please upload a clearer image of a supported plant."
             )
 
-            metric1, metric2 = st.columns(2)
+        else:
+            result_col1, result_col2 = st.columns(2)
 
-            with metric1:
-                st.metric("Prediction Confidence", f"{confidence * 100:.2f}%")
+            with result_col1:
+                st.markdown("### 🍀 Predicted Class")
+                st.success(display_name)
 
-            with metric2:
+            with result_col2:
+                st.markdown("### 📊 Prediction Confidence")
                 st.metric(
-                    "Plant Health",
-                    "Healthy" if "healthy" in predicted_class else "Disease Detected"
+                    label="Confidence Score",
+                    value=f"{confidence * 100:.2f}%"
                 )
 
-            st.markdown("### 🔍 About the Prediction")
-            st.write(description)
+            if "healthy" in predicted_class.lower():
+                st.markdown("### 💚 Plant Health Status")
+                st.success("🌿 The leaf is classified as Healthy!")
 
-            st.markdown("### 🌼 Suggested Care Measures")
-            st.success(advice)
+            else:
+                st.markdown("### ⚠️ Plant Health Status")
+                st.warning("Disease detected by the CNN model.")
 
-            # TOP 5 PREDICTIONS - GREEN GRAPH
-            st.markdown("### 📊 Top 5 Predictions")
+            st.markdown("### 🌻 About the Prediction")
+            st.write(disease_description)
 
-            top_indices = np.argsort(predictions)[-5:][::-1]
-            top_names = [
-                get_display_name(CLASS_NAMES[i])[1]
-                for i in top_indices
-            ]
-            top_values = [
-                float(predictions[i] * 100)
-                for i in top_indices
-            ]
+            st.markdown("### 🌱 Suggested Care Measures")
+            st.write(care_advice)
 
-            fig, ax = plt.subplots(figsize=(9, 4))
-            ax.barh(
-                top_names[::-1],
-                top_values[::-1],
-                color="#228B22"
+        # --------------------------------------------------
+        # TOP 5 PREDICTIONS
+        # --------------------------------------------------
+        st.markdown("---")
+        st.markdown("### 📈 Top 5 Prediction Probabilities")
+
+        top_indices = np.argsort(predictions)[-5:][::-1]
+        top_labels = [
+            get_display_name(CLASS_NAMES[i])
+            for i in top_indices
+        ]
+        top_values = [
+            float(predictions[i]) * 100
+            for i in top_indices
+        ]
+
+        fig, ax = plt.subplots(figsize=(10, 4))
+
+        ax.barh(
+            top_labels[::-1],
+            top_values[::-1],
+            color="#228B22"
+        )
+
+        ax.set_xlabel("Confidence (%)")
+        ax.set_title("Top 5 Predicted Classes")
+        ax.set_xlim(0, 100)
+
+        for index, value in enumerate(top_values[::-1]):
+            ax.text(
+                value + 1,
+                index,
+                f"{value:.2f}%",
+                va="center"
             )
-            ax.set_xlabel("Confidence (%)")
-            ax.set_xlim(0, 100)
-            ax.set_title("Top 5 Model Predictions", color="#174B2B")
-            ax.set_facecolor("#F8FCF6")
-            fig.patch.set_facecolor("#EAF3E7")
-            ax.tick_params(axis="x", colors="#365B3C")
-            ax.tick_params(axis="y", colors="#365B3C")
-            ax.xaxis.label.set_color("#365B3C")
-            plt.tight_layout()
-            st.pyplot(fig)
-            plt.close(fig)
 
-        except Exception as error:
-            st.error(f"Something went wrong: {error}")
+        plt.tight_layout()
+        st.pyplot(fig)
+        plt.close(fig)
 
-else:
-    st.info("🌱 Please upload a leaf image to begin disease detection.")
+# --------------------------------------------------
+# ABOUT PROJECT - COLLAPSIBLE SECTION
+# --------------------------------------------------
+st.markdown("---")
 
-# ABOUT PROJECT
-st.divider()
+with st.expander("🌿 🍃 About the Project 🌱", expanded=False):
 
+    st.markdown("""
+    <div class='about-box'>
+
+    <h3>🎯 Project Objective</h3>
+    <p>To develop a Deep Learning-based image classification system that identifies healthy and diseased leaves of five selected plants.</p>
+
+    <h3>🌱 Supported Plants</h3>
+    <p>🍒 Cherry &nbsp; 🫑 Pepper &nbsp; 🥔 Potato &nbsp; 🍓 Strawberry &nbsp; 🍅 Tomato</p>
+
+    <h3>💻 Technologies Used</h3>
+    <p>Python • TensorFlow • Keras • Convolutional Neural Network (CNN) • NumPy • Matplotlib • Streamlit</p>
+
+    <h3>⚙️ Project Workflow</h3>
+    <p>Dataset Collection → Image Preprocessing → CNN Model Training → Model Evaluation → Disease Prediction</p>
+
+    <h3>🚀 Future Scope</h3>
+    <p>The project can be extended to support more plant species, additional diseases and mobile-based plant disease detection.</p>
+
+    </div>
+    """, unsafe_allow_html=True)
+
+# --------------------------------------------------
+# COMPACT DISCLAIMER
+# --------------------------------------------------
 st.markdown("""
-<h2 style='color:#174B2B;'>🌿 🍃 About the Project 🌱</h2>
-<div class='about-box'>
-<h3>🎯 Project Objective</h3>
-<p>
-To develop a Deep Learning-based image classification system that
-identifies healthy and diseased leaves of five selected plants.
-</p>
+<h3 style='color:#174B2B;'>⚠️ Important Disclaimer 🌿</h3>
 
-<h3>🌱 Supported Plants</h3>
-<p>🍒 Cherry &nbsp; 🫑 Pepper &nbsp; 🥔 Potato &nbsp; 🍓 Strawberry &nbsp; 🍅 Tomato</p>
-
-<h3>💻 Technologies Used</h3>
-<p>
-Python • TensorFlow • Keras • Convolutional Neural Network (CNN)
-• NumPy • Matplotlib • Streamlit
-</p>
-
-<h3>⚙️ Project Workflow</h3>
-<p>
-Dataset Collection → Image Preprocessing → CNN Model Training
-→ Model Evaluation → Disease Prediction
-</p>
-
-<h3>🚀 Future Scope</h3>
-<p>
-The project can be extended to support more plant species,
-additional diseases and mobile-based plant disease detection.
-</p>
-</div>
-""", unsafe_allow_html=True)
-
-# DISCLAIMER
-st.markdown("""
-<h2 style='color:#174B2B;'>⚠️ Important Disclaimer 🌿</h2>
 <div class='disclaimer-box'>
-<h3>🌻 A Note for Users</h3>
-<p>🌱 This application is developed for academic and educational purposes.</p>
-<p>🍃 Predictions use a CNN model trained on 19 classes from five selected plants and may not always be accurate.</p>
-<p>🌿 Care suggestions are general guidance, not professional agricultural advice.</p>
-<p>🌻 Consult an agricultural expert before applying treatments or pesticides.</p>
+<p>🌱 This application is developed for academic and educational purposes; predictions may not always be accurate.</p>
+<p>🌻 Care suggestions are general guidance. Consult an agricultural expert before applying treatments or pesticides.</p>
 </div>
 """, unsafe_allow_html=True)
 
+# --------------------------------------------------
 # FOOTER
-st.divider()
-
+# --------------------------------------------------
 st.markdown(
     "<p class='footer-text'>"
     "🌿 BCA AI & DS | Deep Learning & CNN Project 🌱"
