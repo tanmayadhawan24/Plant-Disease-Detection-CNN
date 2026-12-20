@@ -53,9 +53,39 @@ div[data-testid="stFileUploader"] {
 """, unsafe_allow_html=True)
 
 # MODEL SETTINGS
-MODEL_PATH = Path(__file__).parent / "Model" / "Plant_Disease_CNN_Best.keras"
+BASE_DIR = Path(__file__).resolve().parent
+EXPECTED_MODEL_PATH = BASE_DIR / "Model" / "Plant_Disease_CNN_Best.keras"
 IMAGE_SIZE = 128
 CONFIDENCE_THRESHOLD = 0.60
+
+# FIND MODEL FILE AUTOMATICALLY
+def find_model_path():
+    if EXPECTED_MODEL_PATH.is_file():
+        return EXPECTED_MODEL_PATH
+
+    for file_path in BASE_DIR.rglob("*"):
+        if (
+            file_path.is_file()
+            and file_path.name.lower() == "plant_disease_cnn_best.keras"
+        ):
+            return file_path
+
+    return None
+
+# LOAD TRAINED MODEL
+@st.cache_resource
+def load_model():
+    model_path = find_model_path()
+
+    if model_path is None:
+        st.error(
+            "Trained model file not found. Please check that "
+            "Plant_Disease_CNN_Best.keras is uploaded to GitHub."
+        )
+        st.write("Expected location:", str(EXPECTED_MODEL_PATH))
+        st.stop()
+
+    return tf.keras.models.load_model(model_path)
 
 CLASS_NAMES = [
     "Cherry_(including_sour)___Powdery_mildew",
@@ -78,11 +108,6 @@ CLASS_NAMES = [
     "Tomato___Tomato_mosaic_virus",
     "Tomato___healthy"
 ]
-
-# LOAD TRAINED MODEL
-@st.cache_resource
-def load_model():
-    return tf.keras.models.load_model(MODEL_PATH)
 
 # DISEASE INFORMATION
 DISEASE_INFO = {
