@@ -1,4 +1,3 @@
-
 import os
 from io import BytesIO
 from datetime import datetime
@@ -71,21 +70,31 @@ p, label {
 
 .stDownloadButton > button {
     background-color: #174B2B;
-    color: white;
+    color: #DDF5D5 !important;
+    -webkit-text-fill-color: #DDF5D5 !important;
     border-radius: 10px;
     border: none;
     padding: 10px 20px;
-    font-weight: 600;
+    font-weight: 700;
+}
+
+.stDownloadButton > button p,
+.stDownloadButton > button span,
+.stDownloadButton > button div {
+    color: #DDF5D5 !important;
+    -webkit-text-fill-color: #DDF5D5 !important;
+    font-weight: 700 !important;
 }
 
 .stDownloadButton > button:hover {
     background-color: #2E7D32;
-    color: white;
+    color: #E8FFE3 !important;
 }
 
 .sidebar-info {
     background-color: #174B2B;
-    color: #FFFFFF;
+    color: #DDF5D5 !important;
+    -webkit-text-fill-color: #DDF5D5 !important;
     padding: 16px;
     border-radius: 12px;
     border-left: 5px solid #9ACB83;
@@ -95,8 +104,12 @@ p, label {
     line-height: 1.6;
 }
 
-.sidebar-info strong {
-    color: #D8F0C9;
+.sidebar-info strong,
+.sidebar-info p,
+.sidebar-info span,
+.sidebar-info div {
+    color: #DDF5D5 !important;
+    -webkit-text-fill-color: #DDF5D5 !important;
 }
 
 .sidebar-tips {
@@ -683,6 +696,37 @@ st.sidebar.markdown("""
 - 🍅 Tomato
 """)
 
+# --------------------------------------------------
+# COLLAPSIBLE IMAGE UPLOAD TIPS
+# --------------------------------------------------
+
+with st.sidebar.expander(
+    "📸 Image Upload Tips",
+    expanded=False
+):
+
+    st.markdown("""
+    <div class="sidebar-tips">
+
+    <strong>📸 For the best prediction:</strong><br><br>
+
+    🍃 Keep the leaf fully visible in the photograph.<br>
+
+    ☀️ Use good, natural lighting.<br>
+
+    📷 Upload a clear, focused and non-blurry image.<br>
+
+    🌿 Try to capture one leaf at a time.<br>
+
+    🚫 Avoid shadows and busy backgrounds where possible.
+
+    </div>
+    """, unsafe_allow_html=True)
+
+# --------------------------------------------------
+# CNN MODEL INFORMATION
+# --------------------------------------------------
+
 st.sidebar.markdown("""
 <div class="sidebar-info">
 
@@ -692,26 +736,6 @@ This application can identify <strong>19 classes</strong>
 of healthy and diseased leaves across five selected plants.<br><br>
 
 🍃 Upload a clear leaf image to get started!
-
-</div>
-""", unsafe_allow_html=True)
-
-# Image Upload Tips
-
-st.sidebar.markdown("""
-<div class="sidebar-tips">
-
-<strong>📸 Image Upload Tips</strong><br><br>
-
-🍃 Keep the leaf fully visible in the photograph.<br>
-
-☀️ Use good, natural lighting.<br>
-
-📷 Upload a clear, focused and non-blurry image.<br>
-
-🌿 Try to capture one leaf at a time.<br>
-
-🚫 Avoid shadows and busy backgrounds where possible.
 
 </div>
 """, unsafe_allow_html=True)
