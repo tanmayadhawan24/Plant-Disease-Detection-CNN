@@ -1,3 +1,4 @@
+```python
 import os
 from io import BytesIO
 from datetime import datetime
@@ -1080,3 +1081,4 @@ st.markdown(
     "</p>",
     unsafe_allow_html=True
 )
+```
